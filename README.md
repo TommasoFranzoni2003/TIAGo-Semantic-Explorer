@@ -26,7 +26,7 @@ The system is built with an **incremental, three-layer architecture** orchestrat
 
 Watch the full autonomous pipeline in action (exploration, semantic inference, ML-guided patrolling, OpenCV visual confirmation, and arm pointing):
 
-🎥 **[Watch Full Demo Video (`video.mp4`)](tiago_the_explorer/images/video.mp4)**
+[![Watch Full Demo Video](https://img.youtube.com/vi/ZJ1RVXo3EsU/maxresdefault.jpg)](https://youtu.be/ZJ1RVXo3EsU)
 
 ---
 
@@ -339,6 +339,25 @@ Source the workspace (`source ~/ssy236_ws/install/setup.bash`) in **every** term
    ```bash
    ros2 action send_goal /behaviour_tree_server btcpp_ros2_interfaces/action/ExecuteTree "{target_tree: Exploration}"
    ```
+
+---
+
+## References & Technical Documentation
+
+Key libraries, frameworks, and technical resources referenced during development:
+
+- **Knowledge Representation & Prolog Reasoning:**
+  - [SWI-Prolog C/C++ Embedding Interface](https://www.swi-prolog.org/pldoc/man?section=embedded) (`PlFunctor`, [C API](https://www.swi-prolog.org/pldoc/man?section=calling-prolog-from-c), [Signal Handling](https://www.swi-prolog.org/pldoc/man?section=sigembedded)) — embedded inside `InferKnowledgeBehaviour` for runtime assertion and querying of spatial fluents.
+  - [TinyXML-2](https://leethomason.github.io/tinyxml2/) — used to parse `tiago_environment.owl` at startup and extract ontological axioms (`<SubClassOf>`, `<ClassAssertion>`, `<InverseObjectProperties>`).
+  - [WebKat-MealRobot](https://food-ninja.github.io/WebKat-MealRobot/) — reference for composing elementary spatial relations into higher-level semantic predicates in Prolog.
+- **Behavior Trees & ROS 2 Architecture:**
+  - [BehaviorTree.CPP Documentation](https://behaviortree.dev/docs/category/tutorials-basic) ([Ports & Bidirectional Ports](https://www.behaviortree.dev/docs/tutorial-basics/tutorial_02_basic_ports/), [Subtrees](https://www.behaviortree.dev/docs/tutorial-basics/tutorial_05_subtrees)) — extended to `behaviortree_ros2` plugins with custom ROS message ports, reusable subtrees (`PerceptionAndKB`, `SearchTarget`), and control decorators.
+  - [ROS 2 Humble Tutorials](https://docs.ros.org/en/humble/Tutorials/Beginner-Client-Libraries/Writing-A-Simple-Cpp-Service-And-Client.html) ([C++ Services](https://docs.ros.org/en/humble/Tutorials/Beginner-Client-Libraries/Writing-A-Simple-Cpp-Service-And-Client.html), [Python Pub/Sub](https://docs.ros.org/en/humble/Tutorials/Beginner-Client-Libraries/Writing-A-Simple-Py-Publisher-And-Subscriber.html)) — asynchronous service clients inside BT nodes and Python perception/learning nodes.
+- **Online Machine Learning & Evaluation:**
+  - [scikit-learn Documentation](https://scikit-learn.org/stable/modules/generated/sklearn.tree.DecisionTreeClassifier.html) (`DecisionTreeClassifier`, [`DictVectorizer`](https://scikit-learn.org/stable/modules/generated/sklearn.feature_extraction.DictVectorizer.html), [`LeaveOneOut`](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.LeaveOneOut.html)) — online surface placement prediction (`learning_node.py`) and standalone LOOCV evaluation (`evaluate_model.py`).
+- **Visual Perception & Arm Manipulation:**
+  - [ROS 2 OpenCV Vision Pipeline (Hiwonder JetArm)](https://wiki.hiwonder.com/projects/JetArm/en/jetarm-orin-nano/docs/13.ROS2_OpenCV_Vision_Course.html) — adapted in `camera_perception_node.py` with calibrated HSV masks, morphological filtering, shape/wooden-table context checks, arm-motion gating, and a 1-second detection persistence buffer.
+  - [MoveIt `FollowJointTrajectory`](https://moveit.picknik.ai/main/api/html/follow__joint__trajectory__controller__handle_8cpp_source.html) ([`FollowJointTrajectory.action`](https://docs.ros.org/en/noetic/api/control_msgs/html/action/FollowJointTrajectory.html), [`JointTrajectoryPoint.msg`](https://docs.ros.org/en/noetic/api/trajectory_msgs/html/msg/JointTrajectoryPoint.html)) & [TIAGo Steel Guide](https://cyberbotics.com/doc/guide/tiago-steel?version=R2023a) — used to implement the 5-waypoint arm-pointing trajectory in `PointAtObjectBehavior`.
 
 ---
 
