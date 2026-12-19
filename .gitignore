@@ -3,3 +3,5 @@ __pycache__/
 .vscode/
 *.log
 COLCON_IGNORE
+.DS_Store
+*:Zone.Identifier
