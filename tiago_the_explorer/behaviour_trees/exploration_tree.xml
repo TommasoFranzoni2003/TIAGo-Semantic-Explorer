@@ -24,17 +24,35 @@
             Restart from point (4)
 
     ====================================================================== -->
-        <Sequence>
-        <Script code="nearby_r1 := 1.35; nearby_r2 := 2.15; arrive_tol := 0.75" />
-
+    <Sequence>
+    <!-- Switch exploring_mode: 1 = Manual (Teleop) | 2 = Autonomous (Frontier-based via Nav2) -->
+    <Script code="exploring_mode := 1; nearby_r1 := 1.35; nearby_r2 := 2.15; arrive_tol := 0.75" />
+    
     <!-- ==================== PHASE 1: EXPLORATION + ONLINE TRAINING ==================== -->
             <!-- ==================== PHASE 1: EXPLORATION + ONLINE TRAINING ==================== -->
             <RetryUntilSuccessful num_attempts="-1">
                 <Sequence name="task2_phase1_loop">
                     <ForceSuccess>
                         <Sequence name="task2_phase1_perception_and_learning">
-                            
-                            <!-- Step 1) Manual exploration perception, KB update, Prolog inference and TF poses -->
+
+                            <!-- Step 0) Autonomous frontier exploration (active only when exploring_mode == 2) -->
+                            <IfThenElse>
+                                <ScriptCondition code="exploring_mode == 2" />
+                                <ForceSuccess>
+                                    <SelectFrontierGoalBehavior
+                                        name="select_frontier_goal"
+                                        map_topic="/map"
+                                        reach_threshold="0.65"
+                                        min_obstacle_clearance="0.425"
+                                        frontier_goal="{frontier_goal}"
+                                        goal_timeout_sec="20.0"
+                                        stall_timeout_sec="5.0"
+                                        goal_topic="/goal_pose" />
+                                </ForceSuccess>
+                                <AlwaysSuccess />
+                            </IfThenElse>
+
+                            <!-- Step 1) Perception, KB update, Prolog inference and TF poses -->
                             <SubTree ID="PerceptionAndKB"
                                 name="task2_phase1_perception_kb"
                                 _autoremap="true"
