@@ -6,7 +6,12 @@ An end-to-end autonomous robotics system built with **ROS 2 Humble**, **Gazebo**
 
 ## Project Overview & Objectives
 
-The objective of this project is to design and implement a complete decision-making pipeline that enables a mobile manipulator to autonomously explore an indoor environment, reason about spatial and semantic relationships, learn where objects are typically placed, and physically interact with them by visually confirming and pointing at each target.
+The objective of this project is to design and implement a complete decision-making pipeline for a mobile manipulator operating in two stages:
+
+- **Phase 1 — Exploration & Knowledge Acquisition:** Supports two selectable modes via `exploring_mode` in `exploration_tree.xml`:
+  - **Mode 1 (Default — Teleoperated Exploration):** The operator drives TIAGo via keyboard/joystick to map the room, build semantic knowledge, and train the online ML model.
+  - **Mode 2 (Autonomous Frontier-Based Exploration):** TIAGo explores the environment autonomously via Nav2 using a nearest-frontier heuristic (`SelectFrontierGoalBehavior`), without requiring manual teleoperation.
+- **Phase 2 — Fully Autonomous Search & Manipulation:** Once all ontology targets are discovered, TIAGo automatically transitions to fully autonomous patrolling, ML-guided object search, OpenCV visual confirmation, and arm pointing.
 
 The system is built with an **incremental, three-layer architecture** orchestrated by a single unified **Behavior Tree** (`behaviour_trees/exploration_tree.xml`):
 
@@ -79,11 +84,12 @@ The foundation of the pipeline is a semantic perception and reasoning layer stru
 
 Building on top of the semantic KB, the second layer introduces an online Machine Learning loop that learns where object classes are typically placed and guides Nav2 autonomous search:
 
-1. **Phase 1 — Exploration & Online Training:**
-   - During initial exploration, `PerceptionAndKB` updates the KB and stores reachable **proxy TF poses** (`StoreObjectPosesBehaviour` prefers a robot pose at roughly **1.0 m** from each piece of furniture so Nav2 can approach it cleanly without colliding with the obstacle costmap).
+1. **Phase 1 — Exploration & Online Training (Teleoperated or Frontier-Based):**
+   - Controlled by `exploring_mode` in `exploration_tree.xml`: in **Mode 1 (default)** the operator manually drives TIAGo around the room via `teleop_twist_keyboard`; in **Mode 2**, `SelectFrontierGoalBehavior` autonomously selects the nearest safe unexplored frontier on `/map` and sends goals to Nav2 on `/goal_pose` (with timeout and anti-stall blacklisting).
+   - At each cycle, `PerceptionAndKB` updates the KB and stores reachable **proxy TF poses** (`StoreObjectPosesBehaviour` prefers a robot pose at roughly **1.0 m** from each piece of furniture so Nav2 can approach it cleanly without colliding with the obstacle costmap).
    - `PublishTrainingSampleBehaviour` extracts semantic and geometric features for each encountered support surface (`target_class`, `surface_class`, `surface_area_m2`, `surface_height_m`, `other_object_count`, `other_beverage_count`, and binary label `found_target`) and publishes CSV rows on `/placement_training_sample`.
    - `scripts/learning_node.py` appends unique rows to `~/.ros/tiago_the_explorer/placement_training_data.csv` (initialized from the packaged starter dataset `config/placement_training_data.csv`) and retrains a `scikit-learn` pipeline (`DictVectorizer` + `DecisionTreeClassifier(max_depth=4, class_weight="balanced", random_state=42)`).
-   - Phase 1 ends when `CheckExplorationDoneBehaviour` confirms all `ExplorationTarget` objects are in the KB.
+   - Phase 1 ends automatically when `CheckExplorationDoneBehaviour` confirms all `ExplorationTarget` objects are in the KB, transitioning TIAGo into fully autonomous Phase 2.
 
 2. **Phase 2 — ML-Guided Patrolling Search (`coke_can` → `bowl` → `beer` → repeat):**
    - Wrapped in `<Repeat num_cycles="-1">`, TIAGo continuously searches for `coke_can`, `bowl`, and `beer` using the reusable `SearchTarget` subtree:
@@ -104,7 +110,7 @@ This diagram shows the tree fitted to the 12 examples in the packaged starter CS
 A standalone evaluation script computes **Leave-One-Out Cross-Validation (LOOCV)** metrics (`Accuracy`, `Precision`, `Recall`, `F1-Score`, `Confusion Matrix`) and Gini Feature Importance plots from the collected dataset:
 
 ```bash
-cd ~/ssy236_ws
+cd ~/tiago_ws
 python3 src/TIAGo-Semantic-Explorer/tiago_the_explorer/scripts/evaluate_model.py
 ```
 
@@ -172,12 +178,13 @@ The entire mission is orchestrated by `behaviour_trees/exploration_tree.xml`, st
 
 ```mermaid
 flowchart TD
-    Init["Script:<br/>nearby_r1 := 1.35<br/>nearby_r2 := 2.15<br/>arrive_tol := 0.75"] --> RootSeq["Sequence (→)"]
+    Init["Script:<br/>exploring_mode := 1 (Teleop) / 2 (Frontier)<br/>nearby_r1 := 1.35 | nearby_r2 := 2.15 | arrive_tol := 0.75"] --> RootSeq["Sequence (→)"]
     RootSeq --> P1Retry["Phase 1: Exploration &amp; Online Learning<br/>RetryUntilSuccessful (∞)"]
     RootSeq --> P2Rep["Phase 2: Autonomous Patrolling &amp; Pointing<br/>Repeat (∞)"]
 
     P1Retry --> P1Seq["Sequence (→)"]
     P1Seq --> P1FS["ForceSuccess"] --> P1Inner["Sequence (→)"]
+    P1Inner --> P1Mode["0) If exploring_mode == 2 →<br/>SelectFrontierGoalBehavior (/goal_pose)"]
     P1Inner --> P1Sub[["1) SubTree: PerceptionAndKB<br/>(nearby_radius = 1.35 m)"]]
     P1Inner --> P1Pub["2) ForceSuccess →<br/>PublishTrainingSampleBehaviour"]
     P1Seq --> P1Done["3) CheckExplorationDoneBehaviour"]
@@ -257,8 +264,8 @@ Ensure MongoDB is installed and running (`sudo systemctl enable --now mongod`).
 Create a ROS 2 workspace and clone this repository alongside the public dependencies:
 
 ```bash
-mkdir -p ~/ssy236_ws/src
-cd ~/ssy236_ws/src
+mkdir -p ~/tiago_ws/src
+cd ~/tiago_ws/src
 
 # 1. Clone this repository (includes tiago_the_explorer + third_party/ssy236-dependencies)
 git clone [https://github.com/TommasoFranzoni2003/TIAGo-Semantic-Explorer.git](https://github.com/TommasoFranzoni2003/TIAGo-Semantic-Explorer.git)
@@ -272,16 +279,16 @@ touch gazebo_models/COLCON_IGNORE
 Export `GAZEBO_MODEL_PATH` so Gazebo can locate the world models (add this line to `~/.bashrc` to make it permanent):
 
 ```bash
-export GAZEBO_MODEL_PATH=$GAZEBO_MODEL_PATH:~/ssy236_ws/src/gazebo_models
+export GAZEBO_MODEL_PATH=$GAZEBO_MODEL_PATH:~/tiago_ws/src/gazebo_models
 ```
 
 ### 3. Build the Workspace
 
 ```bash
 source /opt/ros/humble/setup.bash
-cd ~/ssy236_ws
+cd ~/tiago_ws
 colcon build
-source ~/ssy236_ws/install/setup.bash
+source ~/tiago_ws/install/setup.bash
 ```
 
 *(To rebuild only the main package after code or XML changes, run `colcon build --packages-select tiago_the_explorer` and re-source `install/setup.bash`.)*
@@ -289,6 +296,23 @@ source ~/ssy236_ws/install/setup.bash
 ---
 
 ## Running the System
+
+### Selecting the Exploration Mode (Phase 1)
+
+Open `tiago_the_explorer/behaviour_trees/exploration_tree.xml` and set `exploring_mode` in the initial `<Script>` node:
+
+```xml
+<!-- 1 = Manual (Teleop) | 2 = Autonomous (Frontier-based via Nav2) -->
+<Script code="exploring_mode := 1; nearby_r1 := 1.35; nearby_r2 := 2.15; arrive_tol := 0.75"/>
+```
+
+After changing `exploring_mode` (or any XML/C++ file), rebuild the package and re-source the workspace before launching:
+
+```bash
+cd ~/tiago_ws
+colcon build --packages-select tiago_the_explorer
+source ~/tiago_ws/install/setup.bash
+```
 
 ### Prerequisites Before Launch
 
@@ -299,13 +323,13 @@ source ~/ssy236_ws/install/setup.bash
    *(If inactive, start it with `sudo systemctl start mongod`.)*
 2. Clear the Knowledge Base before starting a new run:
    ```bash
-   python3 ~/ssy236_ws/src/TIAGo-Semantic-Explorer/third_party/ssy236-dependencies/kb_interface/test/clear_kb.py
+   python3 ~/tiago_ws/src/TIAGo-Semantic-Explorer/third_party/ssy236-dependencies/kb_interface/test/clear_kb.py
    ```
 3. Ensure an active graphical session (`DISPLAY` set) for Gazebo and the live OpenCV perception window.
 
 ### Launch Sequence
 
-Source the workspace (`source ~/ssy236_ws/install/setup.bash`) in **every** terminal before running the commands below.
+Source the workspace (`source ~/tiago_ws/install/setup.bash`) in **every** terminal before running the commands below.
 
 1. **Terminal 1 — Gazebo Simulation, Nav2, and SLAM:**
    ```bash
@@ -317,13 +341,13 @@ Source the workspace (`source ~/ssy236_ws/install/setup.bash`) in **every** term
    ```
 3. **Terminal 3 — Real-Time KB Debugger (Optional):**
    ```bash
-   python3 ~/ssy236_ws/src/TIAGo-Semantic-Explorer/third_party/ssy236-dependencies/kb_interface/test/kb_state_debugger.py
+   python3 ~/tiago_ws/src/TIAGo-Semantic-Explorer/third_party/ssy236-dependencies/kb_interface/test/kb_state_debugger.py
    ```
 4. **Terminal 4 — Behavior Tree Executor:**
    ```bash
    ros2 launch tiago_the_explorer tree_executor.launch.xml
    ```
-5. **Terminal 5 — Keyboard Teleoperation (for Phase 1 Exploration):**
+5. **Terminal 5 — Keyboard Teleoperation *(only required for `exploring_mode := 1`; skip if using `exploring_mode := 2`)*:**
    ```bash
    ros2 run teleop_twist_keyboard teleop_twist_keyboard --remap cmd_vel:=/mobile_base_controller/cmd_vel_unstamped
    ```
@@ -358,6 +382,14 @@ Key libraries, frameworks, and technical resources referenced during development
 - **Visual Perception & Arm Manipulation:**
   - [ROS 2 OpenCV Vision Pipeline (Hiwonder JetArm)](https://wiki.hiwonder.com/projects/JetArm/en/jetarm-orin-nano/docs/13.ROS2_OpenCV_Vision_Course.html) — adapted in `camera_perception_node.py` with calibrated HSV masks, morphological filtering, shape/wooden-table context checks, arm-motion gating, and a 1-second detection persistence buffer.
   - [MoveIt `FollowJointTrajectory`](https://moveit.picknik.ai/main/api/html/follow__joint__trajectory__controller__handle_8cpp_source.html) ([`FollowJointTrajectory.action`](https://docs.ros.org/en/noetic/api/control_msgs/html/action/FollowJointTrajectory.html), [`JointTrajectoryPoint.msg`](https://docs.ros.org/en/noetic/api/trajectory_msgs/html/msg/JointTrajectoryPoint.html)) & [TIAGo Steel Guide](https://cyberbotics.com/doc/guide/tiago-steel?version=R2023a) — used to implement the 5-waypoint arm-pointing trajectory in `PointAtObjectBehavior`.
+
+---
+
+## Future Work
+
+- **Reward-Driven Autonomous Exploration:** The current autonomous exploration mode (`exploring_mode := 2`) relies on a geometric nearest-frontier heuristic (`SelectFrontierGoalBehavior`) with no intrinsic exploration incentive or semantic reward signal. Integrating reinforcement learning approaches (such as **Q-learning** or information-gain-based Next-Best-View policies) to actively guide the robot toward high-value semantic regions is a natural next step.
+- **RGB-D & Deep Learning Perception:** Replacing calibrated HSV color segmentation with a lightweight 3D object detector (e.g., YOLO + depth projection) to improve robustness under varying lighting and cluttered scenes.
+- **Full Pick-and-Place Manipulation:** Extending `PointAtObjectBehavior` with MoveIt grasp planning to physically pick up and relocate confirmed target objects.
 
 ---
 
