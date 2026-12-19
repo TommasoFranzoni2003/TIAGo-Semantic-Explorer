@@ -1,10 +1,10 @@
-# TIAGo Autonomous Semantic Explorer & Manipulation Pipeline
+# 🤖 TIAGo Autonomous Semantic Explorer & Manipulation Pipeline
 
 An end-to-end autonomous robotics system built with **ROS 2 Humble**, **Gazebo**, **BehaviorTree.CPP**, **SWI-Prolog**, **scikit-learn**, and **OpenCV**. The project equips a simulated PAL Robotics **TIAGo** mobile manipulator with semantic scene understanding, online machine learning for object search, visual confirmation, and autonomous arm-pointing manipulation.
 
 ---
 
-## Project Overview & Objectives
+## 🎯 Project Overview & Objectives
 
 The objective of this project is to design and implement a complete decision-making pipeline for a mobile manipulator operating in two stages:
 
@@ -19,7 +19,7 @@ The system is built with an **incremental, three-layer architecture** orchestrat
 2. **Layer 2 — Online Learning & ML-Guided Autonomous Search:** Trains an online `DecisionTreeClassifier` (`learning_node.py`) on semantic and geometric surface features to predict the most likely support surface for target objects (`coke_can`, `bowl`, `beer`) and autonomously patrol/search for them via **Nav2**, adapting at runtime if objects are relocated.
 3. **Layer 3 — OpenCV Visual Confirmation & Arm Pointing:** Verifies each target object through TIAGo's RGB head camera (`camera_perception_node.py`) using calibrated HSV masks, shape/context checks, and arm-motion gating, then executes a 5-waypoint **`FollowJointTrajectory`** motion (`PointAtObjectBehavior`) to point directly at the object and safely return to rest.
 
-### Tech Stack
+### 🛠️ Tech Stack
 
 - **Robotics & Middleware:** ROS 2 Humble, Nav2, SLAM Toolbox, Gazebo, `cv_bridge`, `FollowJointTrajectory`
 - **Decision Making & Reasoning:** BehaviorTree.CPP v4 (`behaviortree_ros2`), SWI-Prolog (C/C++ embedded), TinyXML-2, OWL Ontology
@@ -27,7 +27,7 @@ The system is built with an **incremental, three-layer architecture** orchestrat
 
 ---
 
-## System Demonstration
+## 🎥 System Demonstration
 
 Watch the full autonomous pipeline in action (exploration, semantic inference, ML-guided patrolling, OpenCV visual confirmation, and arm pointing):
 
@@ -35,7 +35,7 @@ Watch the full autonomous pipeline in action (exploration, semantic inference, M
 
 ---
 
-## 1. Semantic Knowledge Representation & Runtime Inference
+## 🧠 1. Semantic Knowledge Representation & Runtime Inference
 
 The foundation of the pipeline is a semantic perception and reasoning layer structured around three components:
 
@@ -80,7 +80,7 @@ The foundation of the pipeline is a semantic perception and reasoning layer stru
 
 ---
 
-## 2. Online Learning & ML-Guided Target Search
+## 📊 2. Online Learning & ML-Guided Target Search
 
 Building on top of the semantic KB, the second layer introduces an online Machine Learning loop that learns where object classes are typically placed and guides Nav2 autonomous search:
 
@@ -122,7 +122,7 @@ python3 src/TIAGo-Semantic-Explorer/tiago_the_explorer/scripts/evaluate_model.py
 
 ---
 
-## 3. Visual Perception & Arm Pointing Manipulation
+## 👁️ 3. Visual Perception & Arm Pointing Manipulation
 
 Once `CheckTargetOnSurfaceBehavior` confirms `on(target_object, predicted_surface)` in the KB, the third layer performs camera-based visual verification and physical pointing before moving to the next target:
 
@@ -138,13 +138,13 @@ Once `CheckTargetOnSurfaceBehavior` confirms `on(target_object, predicted_surfac
 3. **Arm Pointing Manipulation (`PointAtObjectBehavior`):**
    - Triggered only after visual confirmation succeeds. Uses the target's pose from `{latest_objects}` to send a 5-waypoint `FollowJointTrajectory` action goal commanding TIAGo's arm to lift safely, point toward the detected object, hold the pose, retract, and return to rest.
 
-### Arm Pointing Trajectory (5-Waypoint Sequence)
+### 🦾 Arm Pointing Trajectory (5-Waypoint Sequence)
 
 ![TIAGo 5-waypoint arm pointing trajectory](tiago_the_explorer/images/pointing_trajectory.png)
 
 *(5-waypoint `FollowJointTrajectory` sequence executed by `PointAtObjectBehavior`: **1. Lift** at `t = 2 s` via `arm_2_joint`, **2. Point** at `t = 5 s` via `arm_1_joint` toward the target, **3. Hold** until `t = 8 s`, **4. Retract** at `t = 11 s`, and **5. Tuck** back to rest at `t = 14 s`.)*
 
-### OpenCV Perception Pipeline (`camera_perception_node.py`)
+### 📷 OpenCV Perception Pipeline (`camera_perception_node.py`)
 
 ```mermaid
 flowchart TD
@@ -170,7 +170,7 @@ flowchart TD
 
 ---
 
-## Behavior Tree Architecture
+## 🌳 Behavior Tree Architecture
 
 The entire mission is orchestrated by `behaviour_trees/exploration_tree.xml`, structured into three modular subtrees:
 
@@ -233,7 +233,7 @@ flowchart TD
 
 ---
 
-## Build & Installation
+## ⚙️ Build & Installation
 
 ### 1. System Prerequisites
 
@@ -295,7 +295,7 @@ source ~/tiago_ws/install/setup.bash
 
 ---
 
-## Running the System
+## 🚀 Running the System
 
 ### Selecting the Exploration Mode (Phase 1)
 
@@ -366,7 +366,7 @@ Source the workspace (`source ~/tiago_ws/install/setup.bash`) in **every** termi
 
 ---
 
-## References & Technical Documentation
+## 📚 References & Technical Documentation
 
 Key libraries, frameworks, and technical resources referenced during development:
 
@@ -385,7 +385,7 @@ Key libraries, frameworks, and technical resources referenced during development
 
 ---
 
-## Future Work
+## 🔮 Future Work
 
 - **Reward-Driven Autonomous Exploration:** The current autonomous exploration mode (`exploring_mode := 2`) relies on a geometric nearest-frontier heuristic (`SelectFrontierGoalBehavior`) with no intrinsic exploration incentive or semantic reward signal. Integrating reinforcement learning approaches (such as **Q-learning** or information-gain-based Next-Best-View policies) to actively guide the robot toward high-value semantic regions is a natural next step.
 - **RGB-D & Deep Learning Perception:** Replacing calibrated HSV color segmentation with a lightweight 3D object detector (e.g., YOLO + depth projection) to improve robustness under varying lighting and cluttered scenes.
@@ -393,7 +393,7 @@ Key libraries, frameworks, and technical resources referenced during development
 
 ---
 
-## Credits & Academic Context
+## 🎓 Credits & Academic Context
 
 Final project for the course **SSY236 — Decision-Making for Autonomous Systems**, **Chalmers University of Technology**.
 
