@@ -1,0 +1,246 @@
+<root BTCPP_format="4" main_tree_to_execute="Exploration"> <!-- Is an XML schema that makes sense to be used here -->
+    <BehaviorTree ID="Exploration">
+        
+    <!-- ======================================================================
+        TASKS SUBTREE
+        Predict the most likely piece of furniture/surface where each target object may be found
+
+        Expected flow:
+            Phase 1:
+                1) Exploration of the environment, infer Prolog's predicates and update the KB (PerceptionAndKB)
+                2) Read the facts detected in (1) and publish training samples on '/placement_training_sample'
+                3) Learning node ('.py') receives the samples, appends them to the dataset ('.csv') and retrains the DT model
+            Phase 2 (repeated in sequence for coke_can -> bowl -> beer):
+                4) Call '/predict_placement_surface' service and write the result to the blackboard
+                5) Learning node scores unchecked surfaces and replies with the highest-probability one
+                6) Publish the TF pose of blackboard on '/goal_pose' to trigger Nav2
+                7) Wait until TIAGo reaches the predicted surface
+                8) Update perceived objects and predicates on the spot (PerceptionAndKB)
+                9) Update an eventually new position discovered in the DT (online learning)
+                10) Check if on(target_object, predicted_surface) holds. NOTE: if not, collect to the list of checked objects and retry
+                11) Check that Tiago's camera has detected the target object 
+                12) Point to the target object on the predicted surface
+    
+            Restart from point (4)
+
+    ====================================================================== -->
+        <Sequence>
+        <Script code="nearby_r1 := 1.35; nearby_r2 := 2.15; arrive_tol := 0.75" />
+
+    <!-- ==================== PHASE 1: EXPLORATION + ONLINE TRAINING ==================== -->
+            <!-- ==================== PHASE 1: EXPLORATION + ONLINE TRAINING ==================== -->
+            <RetryUntilSuccessful num_attempts="-1">
+                <Sequence name="task2_phase1_loop">
+                    <ForceSuccess>
+                        <Sequence name="task2_phase1_perception_and_learning">
+                            
+                            <!-- Step 1) Manual exploration perception, KB update, Prolog inference and TF poses -->
+                            <SubTree ID="PerceptionAndKB"
+                                name="task2_phase1_perception_kb"
+                                _autoremap="true"
+                                nearby_radius="{nearby_r1}" />
+
+                            <!-- Step 2) Publish training rows for each encountered support surface -->
+                            <ForceSuccess>
+                                <PublishTrainingSampleBehaviour
+                                    name="publish_training_sample"
+                                    latest_objects="{latest_objects}"
+                                    visible_objects="{visible_objects}"
+                                    scene_symbols="{scene_symbols}"
+                                    inferred_symbols="{inferred_symbols}" />
+                            </ForceSuccess>
+                        </Sequence>
+                    </ForceSuccess>
+
+                    <!-- Keep exploring until every ontology ExplorationTarget is recorded in the KB -->
+                    <CheckExplorationDoneBehaviour
+                        name="task2_exploration_done_checker"
+                        kb_fluent_assertion_srv_name="/kb/get_fluent_assertions"
+                        ontology_file="ontology/tiago_environment.owl"     
+                    />
+                </Sequence>
+            </RetryUntilSuccessful>
+
+            <!-- ==================== PHASE 2: ML-GUIDED PATROLLING SEARCH ==================== -->
+            <Repeat num_cycles="-1">
+                <Sequence name="task2_phase2_patrol_cycle">
+
+                    <!-- Target 1: coke_can -->
+                    <Script code="target_object := 'coke_can'" />
+                    <SubTree ID="SearchTarget" name="search_coke_can" _autoremap="true" />
+
+                    <!-- Target 2: bowl -->
+                    <Script code="target_object := 'bowl'" />
+                    <SubTree ID="SearchTarget" name="search_bowl" _autoremap="true" />
+
+                    <!-- Target 3: beer -->
+                    <Script code="target_object := 'beer'" />
+                    <SubTree ID="SearchTarget" name="search_beer" _autoremap="true" />
+                </Sequence>
+            </Repeat>
+
+        </Sequence>
+    </BehaviorTree>
+        
+
+    <!-- ====================================================================== 
+         ========================== UTILITY SUBTREES ==========================
+         ====================================================================== -->      
+
+    <!-- ======================================================================
+        SEARCH TARGET SUBTREE
+        Resets checked_surfaces and runs Steps 4-10 until {target_object} is found
+    ====================================================================== -->
+    <BehaviorTree ID="SearchTarget">
+        <Sequence name="search_target_sequence">
+            <!-- Reset checked surfaces for the new target -->
+            <Script code="checked_surfaces := ''" />
+
+            <!-- Retry with the next highest-probability surface if the target is not found -->
+            <RetryUntilSuccessful num_attempts="10">
+                <Sequence name="task2_phase2_search_iteration">
+
+                    <!-- Step 4 and 5) Query the '/predict_placement_surface' service node for the most probable unchecked surface -->
+                    <PredictSurfaceBehavior
+                        name="predict_surface"
+                        service_name="/predict_placement_surface"
+                        target_object="{target_object}"
+                        latest_objects="{latest_objects}"
+                        scene_symbols="{scene_symbols}"
+                        inferred_symbols="{inferred_symbols}"
+                        checked_surfaces="{checked_surfaces}"
+                        predicted_surface="{predicted_surface}" />
+
+                    <!-- Step 6) Read the TF pose of {predicted_surface} and publish it to NAV2 on '/goal_pose' to move Tiago towards it -->
+                    <PublishSurfaceToReachBehavior
+                        name="publish_surface_to_reach"
+                        topic_name="/goal_pose"
+                        predicted_surface="{predicted_surface}"
+                        checked_surfaces="{checked_surfaces}"
+                        target_surface_pose="{target_surface_pose}" />
+
+                    <!-- Step 7) Wait until Tiago reaches the predicted surface -->
+                    <RetryUntilSuccessful num_attempts="-1">
+                        <CheckTargetReachedBehavior
+                            name="check_surface_reached"
+                            target_pose="{target_surface_pose}"  
+                            distance_threshold="{arrive_tol}" 
+                        />
+                    </RetryUntilSuccessful> <!-- Same as Assignment 4, but change only the port's name -->
+
+                    <!-- Step 8) "Refresh" perceived objects and {scene_symbols} at the reached surface 
+                        NOTE: Our environment is static as default, but we can move the object in Gazebo => need to update the KB discovered runtime
+                    -->
+                    <ForceSuccess>
+                        <SubTree ID="PerceptionAndKB" 
+                            name="task2_phase2_perception_kb" 
+                            _autoremap="true" 
+                            nearby_radius="{nearby_r2}" />
+                    </ForceSuccess>
+
+                    <!-- Step 9) Online learning in Phase 2 -->
+                    <ForceSuccess>
+                        <PublishTrainingSampleBehaviour
+                            name="phase2_publish_training_sample"
+                            latest_objects="{latest_objects}"
+                            visible_objects="{visible_objects}"
+                            scene_symbols="{scene_symbols}"
+                            inferred_symbols="{inferred_symbols}" />
+                    </ForceSuccess>
+
+                    <!-- Step 10) Verify on(target_object, predicted_surface)
+                                -> if SUCCESS => stop!
+                                -> if FAILURE => updates {checked_surfaces} and retry
+                     -->
+                    <CheckTargetOnSurfaceBehavior
+                        name="check_target_on_surface"
+                        target_object="{target_object}"
+                        predicted_surface="{predicted_surface}"
+                        scene_symbols="{scene_symbols}"
+                        checked_surfaces="{checked_surfaces}" />
+
+                    <ForceSuccess>
+                        <Sequence name="task3_camera_verify_and_point">
+
+                            <!-- Step 11) Visual confirmation from OpenCV camera node -->
+                            <CheckObjectSeenInCamera
+                                name="check_object_seen_in_camera"
+                                target_object="{target_object}" />
+
+                            <!-- Step 12) Point Tiago's arm towards the confirmed target object -->
+                            <PointAtObjectBehavior
+                                name="point_at_object"
+                                target_object="{target_object}"
+                                latest_objects="{latest_objects}" />
+                        </Sequence>                        
+                    </ForceSuccess>
+                </Sequence>
+            </RetryUntilSuccessful>
+        </Sequence>
+    </BehaviorTree>
+
+    <!-- ======================================================================
+        PERCEPTION & KB SUBTREE
+        
+        Steps:
+            1) Reads the Gazebo objects
+            2) Checks nearby
+            If nearby found: 
+                3) Computes spatial symbols 
+                4) Updates KB 
+                5) Infers Prolog predicates 
+                6) Stores object-related transforms
+
+    ====================================================================== -->
+    <BehaviorTree ID="PerceptionAndKB">
+        <Sequence>
+
+            <!-- Step 1.1) Read '/gazebo/model_states' topic and save the list of objects and poses to the blackboard under {latest_objects} -->
+            <RetryUntilSuccessful num_attempts="-1">
+                <ModelStatesSubBehaviour name="model_subscriber" topic_name="/gazebo/model_states" latest_objects="{latest_objects}" />
+            </RetryUntilSuccessful>
+            <!-- Step 1.2) Read from '/gazebo/bounding_boxes' and add to {latest_objects} their dimensions (bbox) -->
+            <RetryUntilSuccessful num_attempts="-1">
+                <BoundingBoxSubBehaviour name="bbox_subscriber" topic_name="/gazebo/bounding_boxes" latest_objects="{latest_objects}" />
+            </RetryUntilSuccessful>
+
+            <!-- Step 2) Checking nearby Tiago's objects -->
+            <!-- Parametric distance_threshold_m:
+                - Task 1 and Task 2 phase 1 = 1.25
+                - Task 2 phase 2 = 1.75
+                - Task 3 phase 1 = 1.35
+                - Task 3 phase 2 = 2.15
+            -->
+            <IfThenElse>
+                <CheckObjectNearbyBehaviour
+                    name="check_object_nearby"
+                    objects="{latest_objects}"
+                    distance_threshold_m="{nearby_radius}"
+                    visible_objects="{visible_objects}" />
+
+                <Sequence>
+
+                    <!-- Step 3) Calculate the base predicates detected -->
+                    <CalculateSymbolValuesBehaviour name="calculate_symbol_values" visible_objects="{visible_objects}" scene_symbols="{scene_symbols}" />
+                    
+                    <!-- Step 4) Reads {scene_symbols} and send them via '/kb/update_kb' service to the KB server to be saved in MongoDB -->
+                    <UpdateKBBehaviour name="update_kb" kb_update_srv_name="/kb/update_kb" scene_symbols="{scene_symbols}" />
+                    
+                    <!-- Step 5) Prolog Inference (Task 1.3 - Final Project)
+                        Deduces new knowledge from {scene_symbols} + ontology and saves it to the KB (MongoDB) via '/kb/update_kb' service
+                        NB: ForceSuccess ensures that when no new inferences are found (FAILURE), UpdateKB is skipped without blocking Step 6
+                    -->
+                    <ForceSuccess>
+                        <Sequence name="infer_and_update_kb">
+                            <InferKnowledgeBehaviour name="infer_knowledge" scene_symbols="{scene_symbols}" ontology_file="ontology/tiago_environment.owl" prolog_file="prolog/inference_rules.pl" inferred_symbols="{inferred_symbols}" />
+                            <UpdateKBBehaviour name="update_kb_inferred" kb_update_srv_name="/kb/update_kb" scene_symbols="{inferred_symbols}" /> <!-- same InputPort as the previous update, but different variable -->
+                        </Sequence>
+                    </ForceSuccess>
+
+                    <!-- Step 6) Keep publishing the known object-related transforms. -->
+                    <StoreObjectPosesBehaviour name="store_object_poses" visible_objects="{visible_objects}" />
+                </Sequence>
+            </IfThenElse>
+        </Sequence>
+    </BehaviorTree>
+</root>

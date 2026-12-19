@@ -1,0 +1,272 @@
+<?xml version="1.0"?>
+<Ontology xmlns="http://www.w3.org/2002/07/owl#"
+     xml:base="http://www.semanticweb.org/leondemaddalena/ontologies/tiago-environment"
+     xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     xmlns:xml="http://www.w3.org/XML/1998/namespace"
+     xmlns:xsd="http://www.w3.org/2001/XMLSchema#"
+     xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+     ontologyIRI="http://www.semanticweb.org/leondemaddalena/ontologies/tiago-environment">
+    <Prefix name="" IRI="http://www.semanticweb.org/leondemaddalena/ontologies/2026/11/untitled-ontology-4/"/>
+    <Prefix name="owl" IRI="http://www.w3.org/2002/07/owl#"/>
+    <Prefix name="rdf" IRI="http://www.w3.org/1999/02/22-rdf-syntax-ns#"/>
+    <Prefix name="xml" IRI="http://www.w3.org/XML/1998/namespace"/>
+    <Prefix name="xsd" IRI="http://www.w3.org/2001/XMLSchema#"/>
+    <Prefix name="rdfs" IRI="http://www.w3.org/2000/01/rdf-schema#"/>
+    <Declaration>
+        <Class IRI="#Agent"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#Beer"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#Beverage"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#Bin"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#Bookshelf"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#Bowl"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#CafeTable"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#Container"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#Floor"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#ExplorationTarget"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#Furniture"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#MovableObject"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#Object"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#PhysicalUnit"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#Robot"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#Soda"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#StaticObject"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#Storage"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#SupportSurface"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#Table"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#leftOf"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#on"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#rightOf"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#beer"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#bookshelf"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#bowl"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#cafe_table"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#coke_can"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#first_2015_trash_can"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#ground_plane"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#table"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#tiago"/>
+    </Declaration>
+    <SubClassOf>
+        <Class IRI="#Agent"/>
+        <Class IRI="#PhysicalUnit"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#Beer"/>
+        <Class IRI="#Beverage"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#Beverage"/>
+        <Class IRI="#Container"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#Bin"/>
+        <Class IRI="#StaticObject"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#Bookshelf"/>
+        <Class IRI="#Storage"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#Bookshelf"/>
+        <Class IRI="#SupportSurface"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#ExplorationTarget"/>
+        <Class IRI="#MovableObject"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#Bowl"/>
+        <Class IRI="#Container"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#CafeTable"/>
+        <Class IRI="#SupportSurface"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#Container"/>
+        <Class IRI="#MovableObject"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#Floor"/>
+        <Class IRI="#StaticObject"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#Furniture"/>
+        <Class IRI="#StaticObject"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#MovableObject"/>
+        <Class IRI="#Object"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#Object"/>
+        <Class IRI="#PhysicalUnit"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#Robot"/>
+        <Class IRI="#Agent"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#Soda"/>
+        <Class IRI="#Beverage"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#StaticObject"/>
+        <Class IRI="#Object"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#Storage"/>
+        <Class IRI="#Furniture"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#SupportSurface"/>
+        <Class IRI="#Furniture"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#Table"/>
+        <Class IRI="#SupportSurface"/>
+    </SubClassOf>
+    <ClassAssertion>
+        <Class IRI="#Beer"/>
+        <NamedIndividual IRI="#beer"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#ExplorationTarget"/>
+        <NamedIndividual IRI="#beer"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#Bookshelf"/>
+        <NamedIndividual IRI="#bookshelf"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#Bowl"/>
+        <NamedIndividual IRI="#bowl"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#ExplorationTarget"/>
+        <NamedIndividual IRI="#bowl"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#CafeTable"/>
+        <NamedIndividual IRI="#cafe_table"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#Soda"/>
+        <NamedIndividual IRI="#coke_can"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#ExplorationTarget"/>
+        <NamedIndividual IRI="#coke_can"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#Bin"/>
+        <NamedIndividual IRI="#first_2015_trash_can"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#Floor"/>
+        <NamedIndividual IRI="#ground_plane"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#Table"/>
+        <NamedIndividual IRI="#table"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#Robot"/>
+        <NamedIndividual IRI="#tiago"/>
+    </ClassAssertion>
+    <InverseObjectProperties>
+        <ObjectProperty IRI="#leftOf"/>
+        <ObjectProperty IRI="#rightOf"/>
+    </InverseObjectProperties>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#leftOf"/>
+        <Class IRI="#Object"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#on"/>
+        <Class IRI="#Object"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#rightOf"/>
+        <Class IRI="#Object"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#leftOf"/>
+        <Class IRI="#Object"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#on"/>
+        <Class IRI="#Object"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#rightOf"/>
+        <Class IRI="#Object"/>
+    </ObjectPropertyRange>
+</Ontology>
+
+
+
+<!-- Generated by the OWL API (version 4.5.29.2024-05-13T12:11:03Z) https://github.com/owlcs/owlapi -->
+

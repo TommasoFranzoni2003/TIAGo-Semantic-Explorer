@@ -1,0 +1,48 @@
+/*
+  ############################################################################################################################
+  # RE-USED IN TASK 1 - FINAL PROJECT
+  # 
+  # Perception from the Gazebo
+  # It subscribes to '/gazebo/model_state' topic and reads the exact names and poses of objects in the simulated world (coke_can,beer,...) 
+  # => the data collected by this behavior are then used by CalculateSymbolValuesBehaviour to evaluate/define predicates over those object instances
+  #
+  ############################################################################################################################
+*/
+
+
+#include "tiago_the_explorer/behaviours/model_states_sub_behaviour.hpp"
+#include <behaviortree_ros2/plugins.hpp>
+
+ModelStatesSubBehaviour::ModelStatesSubBehaviour(const std::string& name, const NodeConfig& conf, const RosNodeParams& params)
+: RosTopicSubNode<gazebo_msgs::msg::ModelStates>(name, conf, params)
+{}
+
+PortsList ModelStatesSubBehaviour::providedPorts()
+{
+    return providedBasicPorts({
+        OutputPort<std::vector<tiago_the_explorer::msg::Object>>("latest_objects")
+    });
+}
+
+NodeStatus ModelStatesSubBehaviour::onTick(const std::shared_ptr<gazebo_msgs::msg::ModelStates>& msg)
+{
+    if(msg)
+    {
+        std::vector<tiago_the_explorer::msg::Object> objects;
+        unsigned int model_count = msg->name.size();
+
+        for (unsigned int i=0; i<model_count; i++)
+        {
+            tiago_the_explorer::msg::Object obj;
+            obj.name = msg->name[i];
+            obj.pose = msg->pose[i];
+            objects.push_back(obj);
+        }
+        this->setOutput("latest_objects", objects);
+        return NodeStatus::SUCCESS;
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    return NodeStatus::FAILURE;
+}
+
+CreateRosNodePlugin(ModelStatesSubBehaviour, "ModelStatesSubBehaviour");

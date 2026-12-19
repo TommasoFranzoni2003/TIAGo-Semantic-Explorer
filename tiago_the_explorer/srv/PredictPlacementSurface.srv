@@ -1,0 +1,35 @@
+# Prediction request/response used between the Python learner and the BT
+#
+# Request flow:
+# 1. Name the exact target and its ontology class.
+# 2. Send the candidate surface IDs and parallel info of their classes
+# 3. List surfaces already checked for this target so the learner can skip them
+#
+# Response flow:
+# The learner returns the highest-probability unchecked surface, its probability,
+# and a status/message. The BT client can then write the surface to its blackboard.
+#
+# AI-use note:
+# AI assistance was used to help draft and explain this interface.
+
+# The exact target identity is for context, prediction uses its ontology class
+string target_object
+string target_class
+
+# Each candidate array entry at index i from all surface related variables here describes one surface
+# e.g. surface_ids[0] is the first surface id and surface_area_m2[0] would be its area
+string[] surface_ids
+string[] surface_classes
+float64[] surface_area_m2
+float64[] surface_height_m
+uint32[] other_object_count
+uint32[] other_beverage_count
+
+# The server skips these surface IDs when choosing the next place to search.
+string[] checked_surfaces
+---
+# The service succeeds only when an unchecked candidate can be scored.
+bool success
+string predicted_surface
+float64 predicted_probability
+string message

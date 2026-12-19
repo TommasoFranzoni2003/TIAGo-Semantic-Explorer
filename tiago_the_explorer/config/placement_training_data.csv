@@ -1,0 +1,13 @@
+target_class,target_object,surface_id,surface_class,surface_area_m2,surface_height_m,other_object_count,other_beverage_count,found_target
+Beer,beer,cafe_table,CafeTable,0.834,0.775,1,0,0
+Beer,beer,bookshelf,Bookshelf,0.368,1.200,0,0,0
+Beer,beer,table,Table,1.200,1.015,1,1,1
+Beer,beer,ground_plane,Floor,0.000,0.000,1,0,0
+Soda,coke_can,cafe_table,CafeTable,0.834,0.775,1,0,0
+Soda,coke_can,bookshelf,Bookshelf,0.368,1.200,0,0,0
+Soda,coke_can,table,Table,1.200,1.015,1,1,1
+Soda,coke_can,ground_plane,Floor,0.000,0.000,1,0,0
+Bowl,bowl,cafe_table,CafeTable,0.834,0.775,0,0,1
+Bowl,bowl,bookshelf,Bookshelf,0.368,1.200,0,0,0
+Bowl,bowl,table,Table,1.200,1.015,2,2,0
+Bowl,bowl,ground_plane,Floor,0.000,0.000,1,0,0
